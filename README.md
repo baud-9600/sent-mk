@@ -1,5 +1,7 @@
 # sent-mk
 
+[![build](https://github.com/baud-9600/sent-mk/actions/workflows/build.yml/badge.svg)](https://github.com/baud-9600/sent-mk/actions/workflows/build.yml)
+
 A fork of [suckless sent](https://tools.suckless.org/sent/), the plaintext
 presentation tool for X11: one paragraph per slide, images through
 [farbfeld](https://tools.suckless.org/farbfeld/), no office formats.
