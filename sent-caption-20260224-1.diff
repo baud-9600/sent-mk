@@ -1,0 +1,78 @@
+--- a/config.def.h
++++ b/config.def.h
+@@ -8,6 +8,8 @@ static char *fontfallbacks[] = {
+ #define NUMFONTSCALES 42
+ #define FONTSZ(x) ((int)(10.0 * powf(1.1288, (x)))) /* x in [0, NUMFONTSCALES-1] */
+ 
++/* index into the fonts[] array used for image captions (0 = smallest) */
++#define CAPTIONFONTSCALE 8
++
+ static const char *colors[] = {
+ 	"#000000", /* foreground color */
+ 	"#FFFFFF", /* background color */
+--- a/sent.c
++++ b/sent.c
+@@ -53,6 +53,7 @@ typedef struct {
+ 	char **lines;
+ 	Image *img;
+ 	char *embed;
++	char *caption;	/* optional caption for image slides */
+ } Slide;
+ 
+ /* Purely graphic info */
+@@ -430,12 +430,14 @@ load(FILE *fp)
+ 		maxlines = 0;
+ 		memset((s = &slides[slidecount]), 0, sizeof(Slide));
+ 		do {
++			/* if there's a leading null, we can't do blen-1 */
+ 			if (buf[0] == '\0')
+ 				continue;
+ 
+ 			if (buf[0] == '#')
+ 				continue;
+ 
++			/* grow lines array */
+ 			if (s->linecount >= maxlines) {
+ 				maxlines = 2 * s->linecount + 1;
+ 				if (!(s->lines = realloc(s->lines, maxlines * sizeof(s->lines[0]))))
+@@ -449,11 +451,17 @@ load(FILE *fp)
+ 			if (s->lines[s->linecount][blen-1] == '\n')
+ 				s->lines[s->linecount][blen-1] = '\0';
+ 
++			/* mark as image slide if first line of a slide starts with @ */
+ 			if (s->linecount == 0 && s->lines[0][0] == '@')
+ 				s->embed = &s->lines[0][1];
+ 
+ 			if (s->lines[s->linecount][0] == '\\')
+ 				memmove(s->lines[s->linecount], &s->lines[s->linecount][1], blen);
+ 			s->linecount++;
+ 		} while ((p = fgets(buf, sizeof(buf), fp)) && strcmp(buf, "\n") != 0);
++
++		/* mark second line of image slide as caption */
++		if (s->embed && s->linecount >= 2)
++			s->caption = s->lines[1];
+ 
+ 		slidecount++;
+ 		if (!p)
+@@ -544,6 +552,21 @@ xdraw(void)
+ 		if (!(im->state & SCALED))
+ 			ffprepare(im);
+ 		ffdraw(im);
++		if (slides[idx].caption) {
++			unsigned int capw;
++			int imgy_bottom = (xw.h + im->ximg->height) / 2 + 4;
++			drw_setfontset(d, fonts[CAPTIONFONTSCALE]);
++			capw = drw_fontset_getwidth(d, slides[idx].caption);
++			drw_rect(d, 0, imgy_bottom,
++			         xw.w, fonts[CAPTIONFONTSCALE]->h + 4, 1, 1);
++			drw_text(d, (xw.w - capw) / 2,
++			         imgy_bottom + 2,
++			         capw,
++			         fonts[CAPTIONFONTSCALE]->h,
++			         0, slides[idx].caption, 0);
++			drw_map(d, xw.win, 0, imgy_bottom,
++			        xw.w, fonts[CAPTIONFONTSCALE]->h + 4);
++		}
+ 	}
+ }
+ 
